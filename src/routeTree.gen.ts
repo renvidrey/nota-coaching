@@ -10,33 +10,85 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedPromosRouteImport } from './routes/_authenticated/promos'
+import { Route as AuthenticatedTableauRouteImport } from './routes/_authenticated/tableau'
+import { Route as AuthenticatedEtudiantsIndexRouteImport } from './routes/_authenticated/etudiants.index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPromosRoute = AuthenticatedPromosRouteImport.update({
+  id: '/promos',
+  path: '/promos',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedTableauRoute = AuthenticatedTableauRouteImport.update({
+  id: '/tableau',
+  path: '/tableau',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedEtudiantsIndexRoute =
+  AuthenticatedEtudiantsIndexRouteImport.update({
+    id: '/etudiants/',
+    path: '/etudiants/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/promos': typeof AuthenticatedPromosRoute
+  '/tableau': typeof AuthenticatedTableauRoute
+  '/etudiants/': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/promos': typeof AuthenticatedPromosRoute
+  '/tableau': typeof AuthenticatedTableauRoute
+  '/etudiants': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/promos': typeof AuthenticatedPromosRoute
+  '/_authenticated/tableau': typeof AuthenticatedTableauRoute
+  '/_authenticated/etudiants/': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/auth' | '/promos' | '/tableau' | '/etudiants/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/auth' | '/promos' | '/tableau' | '/etudiants'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/promos'
+    | '/_authenticated/tableau'
+    | '/_authenticated/etudiants/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +100,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/promos': {
+      id: '/_authenticated/promos'
+      path: '/promos'
+      fullPath: '/promos'
+      preLoaderRoute: typeof AuthenticatedPromosRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/tableau': {
+      id: '/_authenticated/tableau'
+      path: '/tableau'
+      fullPath: '/tableau'
+      preLoaderRoute: typeof AuthenticatedTableauRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/etudiants/': {
+      id: '/_authenticated/etudiants/'
+      path: '/etudiants'
+      fullPath: '/etudiants/'
+      preLoaderRoute: typeof AuthenticatedEtudiantsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedPromosRoute: typeof AuthenticatedPromosRoute
+  AuthenticatedTableauRoute: typeof AuthenticatedTableauRoute
+  AuthenticatedEtudiantsIndexRoute: typeof AuthenticatedEtudiantsIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedPromosRoute: AuthenticatedPromosRoute,
+  AuthenticatedTableauRoute: AuthenticatedTableauRoute,
+  AuthenticatedEtudiantsIndexRoute: AuthenticatedEtudiantsIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
