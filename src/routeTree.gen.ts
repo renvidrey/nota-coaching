@@ -12,9 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAbonnementsRouteImport } from './routes/_authenticated/abonnements'
+import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
+import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
+import { Route as AuthenticatedMonEspaceRouteImport } from './routes/_authenticated/mon-espace'
+import { Route as AuthenticatedPaiementsRouteImport } from './routes/_authenticated/paiements'
 import { Route as AuthenticatedPromosRouteImport } from './routes/_authenticated/promos'
 import { Route as AuthenticatedTableauRouteImport } from './routes/_authenticated/tableau'
 import { Route as AuthenticatedEtudiantsIndexRouteImport } from './routes/_authenticated/etudiants.index'
+import { Route as AuthenticatedEtudiantsIdRouteImport } from './routes/_authenticated/etudiants.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,6 +35,32 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAbonnementsRoute =
+  AuthenticatedAbonnementsRouteImport.update({
+    id: '/abonnements',
+    path: '/abonnements',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedEquipeRoute = AuthenticatedEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedImportRoute = AuthenticatedImportRouteImport.update({
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedMonEspaceRoute = AuthenticatedMonEspaceRouteImport.update({
+  id: '/mon-espace',
+  path: '/mon-espace',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPaiementsRoute = AuthenticatedPaiementsRouteImport.update({
+  id: '/paiements',
+  path: '/paiements',
+  getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPromosRoute = AuthenticatedPromosRouteImport.update({
   id: '/promos',
@@ -46,19 +78,37 @@ const AuthenticatedEtudiantsIndexRoute =
     path: '/etudiants/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedEtudiantsIdRoute =
+  AuthenticatedEtudiantsIdRouteImport.update({
+    id: '/etudiants/$id',
+    path: '/etudiants/$id',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/abonnements': typeof AuthenticatedAbonnementsRoute
+  '/equipe': typeof AuthenticatedEquipeRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/mon-espace': typeof AuthenticatedMonEspaceRoute
+  '/paiements': typeof AuthenticatedPaiementsRoute
   '/promos': typeof AuthenticatedPromosRoute
   '/tableau': typeof AuthenticatedTableauRoute
+  '/etudiants/$id': typeof AuthenticatedEtudiantsIdRoute
   '/etudiants/': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/abonnements': typeof AuthenticatedAbonnementsRoute
+  '/equipe': typeof AuthenticatedEquipeRoute
+  '/import': typeof AuthenticatedImportRoute
+  '/mon-espace': typeof AuthenticatedMonEspaceRoute
+  '/paiements': typeof AuthenticatedPaiementsRoute
   '/promos': typeof AuthenticatedPromosRoute
   '/tableau': typeof AuthenticatedTableauRoute
+  '/etudiants/$id': typeof AuthenticatedEtudiantsIdRoute
   '/etudiants': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRoutesById {
@@ -66,22 +116,56 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/abonnements': typeof AuthenticatedAbonnementsRoute
+  '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
+  '/_authenticated/import': typeof AuthenticatedImportRoute
+  '/_authenticated/mon-espace': typeof AuthenticatedMonEspaceRoute
+  '/_authenticated/paiements': typeof AuthenticatedPaiementsRoute
   '/_authenticated/promos': typeof AuthenticatedPromosRoute
   '/_authenticated/tableau': typeof AuthenticatedTableauRoute
+  '/_authenticated/etudiants/$id': typeof AuthenticatedEtudiantsIdRoute
   '/_authenticated/etudiants/': typeof AuthenticatedEtudiantsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/promos' | '/tableau' | '/etudiants/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/abonnements'
+    | '/equipe'
+    | '/import'
+    | '/mon-espace'
+    | '/paiements'
+    | '/promos'
+    | '/tableau'
+    | '/etudiants/$id'
+    | '/etudiants/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/promos' | '/tableau' | '/etudiants'
+  to:
+    | '/'
+    | '/auth'
+    | '/abonnements'
+    | '/equipe'
+    | '/import'
+    | '/mon-espace'
+    | '/paiements'
+    | '/promos'
+    | '/tableau'
+    | '/etudiants/$id'
+    | '/etudiants'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/abonnements'
+    | '/_authenticated/equipe'
+    | '/_authenticated/import'
+    | '/_authenticated/mon-espace'
+    | '/_authenticated/paiements'
     | '/_authenticated/promos'
     | '/_authenticated/tableau'
+    | '/_authenticated/etudiants/$id'
     | '/_authenticated/etudiants/'
   fileRoutesById: FileRoutesById
 }
@@ -114,6 +198,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/abonnements': {
+      id: '/_authenticated/abonnements'
+      path: '/abonnements'
+      fullPath: '/abonnements'
+      preLoaderRoute: typeof AuthenticatedAbonnementsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/equipe': {
+      id: '/_authenticated/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof AuthenticatedEquipeRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/import': {
+      id: '/_authenticated/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthenticatedImportRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/mon-espace': {
+      id: '/_authenticated/mon-espace'
+      path: '/mon-espace'
+      fullPath: '/mon-espace'
+      preLoaderRoute: typeof AuthenticatedMonEspaceRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/paiements': {
+      id: '/_authenticated/paiements'
+      path: '/paiements'
+      fullPath: '/paiements'
+      preLoaderRoute: typeof AuthenticatedPaiementsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/promos': {
       id: '/_authenticated/promos'
       path: '/promos'
@@ -135,18 +254,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEtudiantsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/etudiants/$id': {
+      id: '/_authenticated/etudiants/$id'
+      path: '/etudiants/$id'
+      fullPath: '/etudiants/$id'
+      preLoaderRoute: typeof AuthenticatedEtudiantsIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAbonnementsRoute: typeof AuthenticatedAbonnementsRoute
+  AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
+  AuthenticatedImportRoute: typeof AuthenticatedImportRoute
+  AuthenticatedMonEspaceRoute: typeof AuthenticatedMonEspaceRoute
+  AuthenticatedPaiementsRoute: typeof AuthenticatedPaiementsRoute
   AuthenticatedPromosRoute: typeof AuthenticatedPromosRoute
   AuthenticatedTableauRoute: typeof AuthenticatedTableauRoute
+  AuthenticatedEtudiantsIdRoute: typeof AuthenticatedEtudiantsIdRoute
   AuthenticatedEtudiantsIndexRoute: typeof AuthenticatedEtudiantsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAbonnementsRoute: AuthenticatedAbonnementsRoute,
+  AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
+  AuthenticatedImportRoute: AuthenticatedImportRoute,
+  AuthenticatedMonEspaceRoute: AuthenticatedMonEspaceRoute,
+  AuthenticatedPaiementsRoute: AuthenticatedPaiementsRoute,
   AuthenticatedPromosRoute: AuthenticatedPromosRoute,
   AuthenticatedTableauRoute: AuthenticatedTableauRoute,
+  AuthenticatedEtudiantsIdRoute: AuthenticatedEtudiantsIdRoute,
   AuthenticatedEtudiantsIndexRoute: AuthenticatedEtudiantsIndexRoute,
 }
 
