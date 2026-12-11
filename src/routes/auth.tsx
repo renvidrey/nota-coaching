@@ -1,3 +1,4 @@
+import { ensureDevAccount } from "@/lib/dev-account.functions";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,9 +43,12 @@ function AuthPage() {
     e.preventDefault();
     setError(null);
     setState("sending");
+    if (email.trim().toLowerCase() === "ekoulepaulpatrice@gmail.com") {
+      await ensureDevAccount({ data: { email } });
+    }
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: email.trim().toLowerCase() === "ekoulepaulpatrice@gmail.com", emailRedirectTo: window.location.origin },
+      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
     });
     if (error) {
       setState("idle");
