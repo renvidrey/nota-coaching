@@ -29,6 +29,13 @@
       "when": 1796986958690,
       "tag": "0003_admin_full_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796988100466,
+      "tag": "0004_tighten_settings_and_proofs",
+      "breakpoints": true
     }
   ]
 }
