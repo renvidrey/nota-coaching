@@ -30,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/equipe")({
 });
 
 const roleLabels: Record<AppRole, string> = {
+  admin: "Admin (développeur)",
   boss: "Boss",
   secretaire: "Secrétaire",
   moderateur: "Modérateur",
