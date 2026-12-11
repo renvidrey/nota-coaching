@@ -16,7 +16,9 @@ export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const s = await loadSession();
     if (!s) throw redirect({ to: "/auth" });
-    throw redirect({ to: can.staff(s.roles) ? "/tableau" : "/mon-espace" });
+    throw redirect({
+      to: can.finance(s.roles) ? "/tableau" : can.staff(s.roles) ? "/promos" : "/mon-espace",
+    });
   },
   component: () => null,
 });
