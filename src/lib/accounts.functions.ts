@@ -16,7 +16,7 @@ export const createAccount = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: myRoles } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
     const roles = (myRoles ?? []).map((r) => r.role);
-    const isBoss = roles.includes("boss");
+    const isBoss = roles.includes("boss") || roles.includes("admin");
     const allowed = isBoss || (roles.includes("secretaire") && data.role === "eleve");
     if (!allowed) return { ok: false as const, error: "Vous n'avez pas le droit de créer ce compte." };
 

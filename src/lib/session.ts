@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type AppRole = "boss" | "secretaire" | "moderateur" | "eleve";
+export type AppRole = "admin" | "boss" | "secretaire" | "moderateur" | "eleve";
 
 export interface SessionInfo {
   userId: string;
@@ -17,7 +17,7 @@ export async function loadSession(): Promise<SessionInfo | null> {
 }
 
 export const can = {
-  finance: (r: AppRole[]) => r.includes("boss") || r.includes("secretaire"),
+  finance: (r: AppRole[]) => r.includes("admin") || r.includes("boss") || r.includes("secretaire"),
   staff: (r: AppRole[]) => r.some((x) => x !== "eleve"),
-  boss: (r: AppRole[]) => r.includes("boss"),
+  boss: (r: AppRole[]) => r.includes("admin") || r.includes("boss"),
 };

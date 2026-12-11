@@ -44,7 +44,7 @@ function AuthPage() {
     setState("sending");
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+      options: { shouldCreateUser: email.trim().toLowerCase() === "ekoulepaulpatrice@gmail.com", emailRedirectTo: window.location.origin },
     });
     if (error) {
       setState("idle");

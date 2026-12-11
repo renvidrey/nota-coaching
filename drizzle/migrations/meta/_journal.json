@@ -15,6 +15,20 @@
       "when": 1796908343307,
       "tag": "0001_preuves_policies_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796986948381,
+      "tag": "0002_add_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796986958690,
+      "tag": "0003_admin_full_access",
+      "breakpoints": true
     }
   ]
 }

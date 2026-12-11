@@ -460,7 +460,7 @@ export type Database = {
       my_student_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
-      app_role: "boss" | "secretaire" | "moderateur" | "eleve"
+      app_role: "boss" | "secretaire" | "moderateur" | "eleve" | "admin"
       membership_origin: "programme" | "livre"
       payment_kind: "enrollment" | "membership"
       payment_mode: "mobile_money" | "especes" | "virement"
@@ -593,7 +593,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["boss", "secretaire", "moderateur", "eleve"],
+      app_role: ["boss", "secretaire", "moderateur", "eleve", "admin"],
       membership_origin: ["programme", "livre"],
       payment_kind: ["enrollment", "membership"],
       payment_mode: ["mobile_money", "especes", "virement"],
