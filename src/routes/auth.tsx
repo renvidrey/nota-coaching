@@ -13,9 +13,9 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Connexion — Nota Coachings" },
-      { name: "description", content: "Connectez-vous à Nota Coachings avec votre email." },
+      { name: "description", content: "Connectez-vous à Nota Coachings." },
       { property: "og:title", content: "Connexion — Nota Coachings" },
-      { property: "og:description", content: "Connectez-vous à Nota Coachings avec votre email." },
+      { property: "og:description", content: "Connectez-vous à Nota Coachings." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -35,6 +35,8 @@ const features = [
 
 function AuthPage() {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "link" | "reset">("password");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -50,13 +52,31 @@ function AuthPage() {
     e.preventDefault();
     setError(null);
     setState("sending");
-    if (email.trim().toLowerCase() === "ekoulepaulpatrice@gmail.com") {
-      await ensureDevAccount({ data: { email } });
+    const mail = email.trim().toLowerCase();
+    if (mail === "ekoulepaulpatrice@gmail.com") {
+      await ensureDevAccount({ data: { email: mail } });
     }
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
-    });
+    if (mode === "password") {
+      const { error } = await supabase.auth.signInWithPassword({ email: mail, password });
+      setState("idle");
+      if (error) {
+        setError(
+          /invalid/i.test(error.message)
+            ? "Email ou mot de passe incorrect. Première connexion ? Créez votre mot de passe ci-dessous."
+            : "Connexion impossible pour le moment. Réessayez dans une minute.",
+        );
+      }
+      return;
+    }
+    const { error } =
+      mode === "reset"
+        ? await supabase.auth.resetPasswordForEmail(mail, {
+            redirectTo: `${window.location.origin}/reset-password`,
+          })
+        : await supabase.auth.signInWithOtp({
+            email: mail,
+            options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
+          });
     if (error) {
       setState("idle");
       setError(
@@ -130,7 +150,11 @@ function AuthPage() {
           </p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight">Connexion</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Recevez un lien de connexion par email. Aucun mot de passe à retenir.
+            {mode === "password"
+              ? "Connectez-vous avec votre email et votre mot de passe."
+              : mode === "reset"
+                ? "Première connexion ou mot de passe oublié : recevez un lien pour choisir votre mot de passe."
+                : "Recevez un lien de connexion par email, sans mot de passe."}
           </p>
 
           <div className="mt-8">
@@ -141,7 +165,7 @@ function AuthPage() {
                 </div>
                 <p className="mt-4 font-semibold">Vérifiez votre boîte mail</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Un lien de connexion a été envoyé à <b className="text-foreground">{email}</b>.
+                  {mode === "reset" ? "Un lien pour choisir votre mot de passe a été envoyé à" : "Un lien de connexion a été envoyé à"} <b className="text-foreground">{email}</b>.
                   Ouvrez-le sur cet appareil.
                 </p>
                 <Button
@@ -169,6 +193,20 @@ function AuthPage() {
                     placeholder="vous@exemple.com"
                   />
                 </div>
+                {mode === "password" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Mot de passe</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      className="h-12 rounded-xl bg-card px-4 text-base shadow-sm"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                )}
                 {error && (
                   <p className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
                     {error}
@@ -181,13 +219,31 @@ function AuthPage() {
                   disabled={state === "sending"}
                 >
                   {state === "sending" ? (
-                    "Envoi…"
+                    mode === "password" ? "Connexion…" : "Envoi…"
                   ) : (
                     <>
-                      Recevoir mon lien <ArrowRight className="size-4" aria-hidden />
+                      {mode === "password" ? "Se connecter" : mode === "reset" ? "Recevoir le lien" : "Recevoir mon lien"}
+                      <ArrowRight className="size-4" aria-hidden />
                     </>
                   )}
                 </Button>
+                <div className="flex flex-col gap-2 pt-1 text-sm">
+                  {mode !== "reset" && (
+                    <button type="button" className="text-left font-medium text-brand-emerald hover:underline" onClick={() => { setMode("reset"); setError(null); }}>
+                      Première connexion ou mot de passe oublié ?
+                    </button>
+                  )}
+                  {mode !== "link" && (
+                    <button type="button" className="text-left text-muted-foreground hover:underline" onClick={() => { setMode("link"); setError(null); }}>
+                      Se connecter par lien email
+                    </button>
+                  )}
+                  {mode !== "password" && (
+                    <button type="button" className="text-left text-muted-foreground hover:underline" onClick={() => { setMode("password"); setError(null); }}>
+                      Se connecter avec un mot de passe
+                    </button>
+                  )}
+                </div>
               </form>
             )}
           </div>
