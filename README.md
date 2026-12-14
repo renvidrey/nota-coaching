@@ -11,13 +11,15 @@ CONNEXION
 Connexion par email avec lien magique (pas de mot de passe). Pas d'inscription libre : seuls les emails déjà créés par l'équipe peuvent se connecter.
 
 RÔLES (table user_roles séparée, jamais dans le profil)
+
 - boss : voit tout, peut vérifier les paiements
 - secretaire : gère étudiants, promos, inscriptions, paiements, reçus, rapports
 - moderateur : gère les classes (lecture seule sur les finances)
 - eleve : voit uniquement ses propres données
-Applique le Row Level Security sur TOUTES les tables. Un élève ne doit jamais voir les données d'un autre.
+  Applique le Row Level Security sur TOUTES les tables. Un élève ne doit jamais voir les données d'un autre.
 
 TABLES
+
 - profiles (id, nom_complet, email, telephone)
 - user_roles (user_id, role)
 - promos (id, nom, date_debut, capacite, prix_normal, prix_promo nullable, nom_promo nullable)
@@ -29,6 +31,7 @@ TABLES
 - settings (prix_renouvellement = 25000, duree_grace_jours = 7)
 
 RÈGLES MÉTIER (appliquées par la base de données, pas seulement par l'écran)
+
 - Le reste à payer est CALCULÉ (vue SQL) : prix_convenu - somme des paiements valides. Jamais saisi.
 - Statut d'inscription calculé : "soldée" si reste = 0 ; "expirée" si date limite dépassée et non soldée ; sinon "réservée".
 - Places d'une promo : soldées + réservées non expirées comptent. Afficher soldées / réservées / restantes.
@@ -40,6 +43,7 @@ RÈGLES MÉTIER (appliquées par la base de données, pas seulement par l'écran
 - Chaque création/modification/annulation écrit dans audit_log.
 
 ÉCRANS À CONSTRUIRE MAINTENANT
+
 1. Connexion.
 2. Tableau de bord (boss et secrétaire) : places soldées, places réservées, total encaissé, reste à encaisser.
 3. Promos : liste, créer, modifier.
@@ -61,6 +65,16 @@ Formation, leçons, certificats, points, classement, envoi automatique d'emails,
 Crée 3 comptes de test (boss, secrétaire, élève) et vérifie par un test que l'élève ne peut lire ni les paiements ni les étudiants des autres, et que la secrétaire ne peut supprimer aucun paiement.
 
 This project was built with [Lovable](https://lovable.dev).
+
+## Charte graphique
+
+L'interface suit la charte Nota Coachings : Navy Blue `#0A2540` (structure), Emerald `#007F5F`
+(succès), Warm Orange `#FF6F3C` (accent) et blanc (surfaces). Les tokens sont définis en `oklch`
+dans `src/styles.css`, les logos et icônes dans `public/brand/`.
+
+- Kit de marque et règles d'usage : [`brand/README.md`](brand/README.md)
+- Aperçus : [`brand/previews/`](brand/previews/)
+- Régénérer les déclinaisons du logo : `python scripts/generate-brand-assets.py`
 
 ## Build with Lovable
 

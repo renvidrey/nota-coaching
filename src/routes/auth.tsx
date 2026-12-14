@@ -2,10 +2,11 @@ import { ensureDevAccount } from "@/lib/dev-account.functions";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "@/components/nota/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail } from "lucide-react";
+import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -25,6 +26,12 @@ export const Route = createFileRoute("/auth")({
   },
   component: AuthPage,
 });
+
+const features = [
+  "Ventes, paiements et soldes toujours à jour.",
+  "Reçus générés puis partagés sur WhatsApp en un geste.",
+  "Chaque élève ne voit que son propre espace.",
+];
 
 function AuthPage() {
   const [email, setEmail] = useState("");
@@ -63,34 +70,134 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col justify-center px-6 py-12">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="mb-10">
-          <div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-primary text-2xl font-extrabold text-primary-foreground">N</div>
-          <h1 className="text-3xl font-bold tracking-tight">Nota Coachings</h1>
-          <p className="mt-2 text-muted-foreground">Recevez un lien de connexion par email. Aucun mot de passe.</p>
+    <main className="relative grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
+      <div aria-hidden className="brand-rule absolute inset-x-0 top-0 z-20 h-1 lg:hidden" />
+
+      {/* Panneau de marque (bureau) */}
+      <section className="brand-panel relative hidden min-h-screen flex-col overflow-hidden p-12 text-white lg:flex xl:p-14">
+        <BrandLogo tone="white" eager className="relative z-10 w-40" />
+
+        <div className="relative z-10 my-auto max-w-md py-14">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/50">
+            Espace de gestion
+          </p>
+          <h2 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight xl:text-[2.85rem]">
+            Vos ventes, vos paiements, <span className="text-brand-orange">vos reçus</span> — au
+            même endroit.
+          </h2>
+          <p className="mt-5 text-[15px] leading-relaxed text-white/65">
+            Fini les tableurs et les captures WhatsApp. Nota Coachings réunit les inscriptions, les
+            soldes et les reçus de l'école dans un seul espace.
+          </p>
+          <ul className="mt-9 space-y-3.5">
+            {features.map((feature) => (
+              <li key={feature} className="flex items-start gap-3 text-sm text-white/80">
+                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-orange" aria-hidden />
+                {feature}
+              </li>
+            ))}
+          </ul>
         </div>
-        {state === "sent" ? (
-          <div className="rounded-2xl border bg-card p-6">
-            <Mail className="mb-3 size-8 text-primary" />
-            <p className="font-semibold">Vérifiez votre boîte mail</p>
-            <p className="mt-1 text-sm text-muted-foreground">Un lien de connexion a été envoyé à {email}. Ouvrez-le sur cet appareil.</p>
-            <Button variant="ghost" className="mt-4 h-11 w-full" onClick={() => setState("idle")}>Utiliser un autre email</Button>
+
+        <p className="relative z-10 text-[11px] text-white/40">
+          © {new Date().getFullYear()} Nota Coachings
+        </p>
+
+        {/* Arches du logo, en filigrane */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-52 opacity-60"
+        >
+          <div className="brand-arch absolute bottom-0 left-1/2 h-[22rem] w-[44rem] -translate-x-1/2" />
+          <div className="brand-arch absolute bottom-0 left-1/2 h-[15rem] w-[30rem] -translate-x-1/2" />
+          <div className="brand-arch absolute bottom-0 left-1/2 h-[8rem] w-[16rem] -translate-x-1/2" />
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-28 top-24 size-64 rounded-full bg-brand-orange/10 blur-3xl"
+        />
+      </section>
+
+      {/* Formulaire */}
+      <section className="relative flex min-h-screen flex-col justify-start px-6 pb-14 pt-10 sm:px-10 lg:justify-center lg:py-14">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="mb-9 lg:hidden">
+            <BrandLogo tone="navy" eager className="w-36" />
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" required autoComplete="email" inputMode="email" className="h-12 text-base"
-                value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.com" />
-            </div>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-12 w-full text-base" disabled={state === "sending"}>
-              {state === "sending" ? "Envoi…" : "Recevoir mon lien"}
-            </Button>
-          </form>
-        )}
-      </div>
+
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-emerald">
+            Accès sécurisé
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight">Connexion</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Recevez un lien de connexion par email. Aucun mot de passe à retenir.
+          </p>
+
+          <div className="mt-8">
+            {state === "sent" ? (
+              <div className="rounded-3xl border border-brand-emerald/20 bg-card p-6 shadow-sm">
+                <div className="flex size-11 items-center justify-center rounded-2xl bg-brand-emerald-soft">
+                  <Mail className="size-5 text-brand-emerald" aria-hidden />
+                </div>
+                <p className="mt-4 font-semibold">Vérifiez votre boîte mail</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Un lien de connexion a été envoyé à <b className="text-foreground">{email}</b>.
+                  Ouvrez-le sur cet appareil.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-5 h-11 w-full rounded-xl"
+                  onClick={() => setState("idle")}
+                >
+                  Utiliser un autre email
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    autoFocus
+                    autoComplete="email"
+                    inputMode="email"
+                    className="h-12 rounded-xl bg-card px-4 text-base shadow-sm"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="vous@exemple.com"
+                  />
+                </div>
+                {error && (
+                  <p className="rounded-xl bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  variant="brand"
+                  className="h-12 w-full rounded-xl text-base"
+                  disabled={state === "sending"}
+                >
+                  {state === "sending" ? (
+                    "Envoi…"
+                  ) : (
+                    <>
+                      Recevoir mon lien <ArrowRight className="size-4" aria-hidden />
+                    </>
+                  )}
+                </Button>
+              </form>
+            )}
+          </div>
+
+          <p className="mt-8 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-emerald" aria-hidden />
+            Accès réservé à l'équipe et aux élèves inscrits chez Nota Coachings.
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

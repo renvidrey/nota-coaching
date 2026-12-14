@@ -64,7 +64,7 @@ function Dashboard() {
       <div className="grid grid-cols-2 gap-3">
         <StatCard label="Total encaissé" value={formatXAF(t.encaisse)} tone="primary" />
         <StatCard label="Reste à encaisser" value={formatXAF(t.reste)} tone="warning" />
-        <StatCard label="Places soldées" value={t.soldees} />
+        <StatCard label="Places soldées" value={t.soldees} tone="success" />
         <StatCard label="Places réservées" value={t.reservees} />
       </div>
       <h2 className="mb-3 mt-8 text-lg font-semibold">Par promo</h2>
