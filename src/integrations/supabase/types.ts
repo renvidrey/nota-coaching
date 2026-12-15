@@ -139,12 +139,14 @@ export type Database = {
       }
       payments: {
         Row: {
+          adresse_facturation: string | null
           created_at: string
           created_by: string | null
           date_paiement: string
           enrollment_id: string | null
           id: string
           kind: Database["public"]["Enums"]["payment_kind"]
+          lignes_recu: NonNullable<Json>
           membership_id: string | null
           mode: Database["public"]["Enums"]["payment_mode"]
           montant: number
@@ -152,19 +154,23 @@ export type Database = {
           numero_recu: string | null
           preuve_path: string | null
           reference_transaction: string | null
+          remise: number
           statut: Database["public"]["Enums"]["payment_status"]
+          tva_taux: number
           verifie: boolean
           verifie_le: string | null
           verifie_par: string | null
         }
         ComputedFields: never
         Insert: {
+          adresse_facturation?: string | null
           created_at?: string
           created_by?: string | null
           date_paiement?: string
           enrollment_id?: string | null
           id?: string
           kind: Database["public"]["Enums"]["payment_kind"]
+          lignes_recu?: NonNullable<Json>
           membership_id?: string | null
           mode: Database["public"]["Enums"]["payment_mode"]
           montant: number
@@ -172,18 +178,22 @@ export type Database = {
           numero_recu?: string | null
           preuve_path?: string | null
           reference_transaction?: string | null
+          remise?: number
           statut?: Database["public"]["Enums"]["payment_status"]
+          tva_taux?: number
           verifie?: boolean
           verifie_le?: string | null
           verifie_par?: string | null
         }
         Update: {
+          adresse_facturation?: string | null
           created_at?: string
           created_by?: string | null
           date_paiement?: string
           enrollment_id?: string | null
           id?: string
           kind?: Database["public"]["Enums"]["payment_kind"]
+          lignes_recu?: NonNullable<Json>
           membership_id?: string | null
           mode?: Database["public"]["Enums"]["payment_mode"]
           montant?: number
@@ -191,7 +201,9 @@ export type Database = {
           numero_recu?: string | null
           preuve_path?: string | null
           reference_transaction?: string | null
+          remise?: number
           statut?: Database["public"]["Enums"]["payment_status"]
+          tva_taux?: number
           verifie?: boolean
           verifie_le?: string | null
           verifie_par?: string | null

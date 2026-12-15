@@ -1,5 +1,29 @@
 import { toast } from "sonner";
+import type { Database } from "@/integrations/supabase/types";
 import { renderReceipt, shareReceipt, type ReceiptData } from "./receipt";
+import { parseReceiptLines } from "./receipt-rules";
+
+type PaymentRow = Database["public"]["Tables"]["payments"]["Row"];
+
+export function receiptDataFromPayment(
+  payment: PaymentRow,
+  details: { nom: string; objet: string; reste: number | null; annule?: boolean },
+): ReceiptData {
+  return {
+    numero: payment.numero_recu ?? "NC-RECU",
+    nom: details.nom,
+    adresse: payment.adresse_facturation,
+    lignes: parseReceiptLines(payment.lignes_recu, details.objet, payment.montant),
+    montant: payment.montant,
+    reste: details.reste,
+    date: payment.date_paiement,
+    mode: payment.mode,
+    reference: payment.reference_transaction,
+    remise: payment.remise,
+    tvaTaux: Number(payment.tva_taux),
+    ...(details.annule === undefined ? {} : { annule: details.annule }),
+  };
+}
 
 export function formatPaymentError(message: string): string {
   if (/REFERENCE_DEJA_UTILISEE|payments_ref_unique_valid|duplicate key/i.test(message)) {

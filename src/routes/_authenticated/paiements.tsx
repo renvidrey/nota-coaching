@@ -12,7 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatXAF, modeLabels } from "@/lib/format";
-import { formatPaymentError, generateAndShareReceipt } from "@/lib/payments";
+import {
+  formatPaymentError,
+  generateAndShareReceipt,
+  receiptDataFromPayment,
+} from "@/lib/payments";
 import { can } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/paiements")({
@@ -312,17 +316,14 @@ function PaymentsPage() {
                     variant="outline"
                     className="h-10 flex-1"
                     onClick={() =>
-                      generateAndShareReceipt({
-                        numero: p.numero_recu ?? "NC-RECU",
-                        nom: p.studentName,
-                        objet: p.objet,
-                        montant: p.montant,
-                        reste: p.reste,
-                        date: p.date_paiement,
-                        mode: p.mode,
-                        reference: p.reference_transaction,
-                        annule: isCancelled,
-                      })
+                      generateAndShareReceipt(
+                        receiptDataFromPayment(p, {
+                          nom: p.studentName,
+                          objet: p.objet,
+                          reste: p.reste,
+                          annule: isCancelled,
+                        }),
+                      )
                     }
                   >
                     <Share2 className="size-4" /> Reçu / WhatsApp

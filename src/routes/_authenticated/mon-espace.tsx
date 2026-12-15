@@ -15,7 +15,7 @@ import {
   modeLabels,
   todayISO,
 } from "@/lib/format";
-import { generateAndShareReceipt } from "@/lib/payments";
+import { generateAndShareReceipt, receiptDataFromPayment } from "@/lib/payments";
 
 export const Route = createFileRoute("/_authenticated/mon-espace")({
   head: () => ({
@@ -240,17 +240,14 @@ function StudentSpacePage() {
                     variant="outline"
                     className="h-10 flex-1"
                     onClick={() =>
-                      generateAndShareReceipt({
-                        numero: p.numero_recu ?? "NC-RECU",
-                        nom: student.nom_complet,
-                        objet,
-                        montant: p.montant,
-                        reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
-                        date: p.date_paiement,
-                        mode: p.mode,
-                        reference: p.reference_transaction,
-                        annule: isCancelled,
-                      })
+                      generateAndShareReceipt(
+                        receiptDataFromPayment(p, {
+                          nom: student.nom_complet,
+                          objet,
+                          reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
+                          annule: isCancelled,
+                        }),
+                      )
                     }
                   >
                     <Share2 className="size-4" /> Télécharger / Partager reçu

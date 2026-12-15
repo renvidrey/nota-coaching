@@ -46,7 +46,11 @@ import {
   modeLabels,
   todayISO,
 } from "@/lib/format";
-import { formatPaymentError, generateAndShareReceipt } from "@/lib/payments";
+import {
+  formatPaymentError,
+  generateAndShareReceipt,
+  receiptDataFromPayment,
+} from "@/lib/payments";
 import { can } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/etudiants/$id")({
@@ -714,17 +718,14 @@ function StudentDetailPage() {
                               variant="outline"
                               className="h-10 flex-1"
                               onClick={() =>
-                                generateAndShareReceipt({
-                                  numero: p.numero_recu ?? "NC-RECU",
-                                  nom: student.nom_complet,
-                                  objet,
-                                  montant: p.montant,
-                                  reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
-                                  date: p.date_paiement,
-                                  mode: p.mode,
-                                  reference: p.reference_transaction,
-                                  annule: isCancelled,
-                                })
+                                generateAndShareReceipt(
+                                  receiptDataFromPayment(p, {
+                                    nom: student.nom_complet,
+                                    objet,
+                                    reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
+                                    annule: isCancelled,
+                                  }),
+                                )
                               }
                             >
                               <Share2 className="size-4" /> Reçu / WhatsApp
