@@ -51,10 +51,10 @@ export async function generateAndShareReceipt(data: ReceiptData): Promise<void> 
     toast.success(
       result === "shared"
         ? `Reçu ${data.numero} prêt à partager`
-        : `Reçu ${data.numero} téléchargé (PNG)`,
+        : `Reçu ${data.numero} téléchargé (PDF)`,
     );
   } catch (err) {
     console.error(err);
-    toast.error("Impossible de générer l'image du reçu.");
+    toast.error("Impossible de générer le PDF du reçu.");
   }
 }

@@ -35,7 +35,7 @@ function receiptAmount(value: number): string {
   return `XAF ${formatXAF(value).replace(/ XAF$/, "")}`;
 }
 
-/** Dessine le reçu officiel sur un canvas A4 et renvoie un PNG. */
+/** Dessine le reçu officiel sur un canvas A4 et renvoie un PDF d'une page. */
 export async function renderReceipt(r: ReceiptData): Promise<Blob> {
   const W = 1080;
   const H = 1528;
@@ -168,12 +168,20 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
   g.textAlign = "left";
   g.fillText("DISCOUNT:", totalX, detailsY + 40);
   g.textAlign = "right";
-  g.fillText(totals.discount > 0 ? receiptAmount(totals.discount) : "—", totalX + totalW, detailsY + 40);
+  g.fillText(
+    totals.discount > 0 ? receiptAmount(totals.discount) : "—",
+    totalX + totalW,
+    detailsY + 40,
+  );
   totalRule(g, totalX, detailsY + 20, totalW);
   g.textAlign = "left";
   g.fillText(`VAT (${formatRate(totals.vatRate)}%):`, totalX, detailsY + 77);
   g.textAlign = "right";
-  g.fillText(totals.vatAmount > 0 ? receiptAmount(totals.vatAmount) : "—", totalX + totalW, detailsY + 77);
+  g.fillText(
+    totals.vatAmount > 0 ? receiptAmount(totals.vatAmount) : "—",
+    totalX + totalW,
+    detailsY + 77,
+  );
   totalRule(g, totalX, detailsY + 57, totalW);
   g.textAlign = "left";
   g.font = `500 29px ${C.font}`;
@@ -228,12 +236,32 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
     g.restore();
   }
 
-  return await new Promise<Blob>((resolve, reject) => {
-    c.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("Impossible de créer l'image du reçu."));
-    }, "image/png");
+  const imageBlob = await new Promise<Blob>((resolve, reject) => {
+    c.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("Impossible de préparer le contenu du reçu."));
+      },
+      "image/jpeg",
+      0.95,
+    );
   });
+
+  const { PDFDocument } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Reçu ${r.numero} — Nota Coachings`);
+  pdf.setAuthor("Nota Coachings");
+  pdf.setSubject(`Reçu de paiement ${r.numero}`);
+  pdf.setCreator("Nota Coachings");
+  const image = await pdf.embedJpg(await imageBlob.arrayBuffer());
+  const page = pdf.addPage([595.28, 841.92]);
+  page.drawImage(image, { x: 0, y: 0, width: 595.28, height: 841.92 });
+  const bytes = await pdf.save();
+  const buffer = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer;
+  return new Blob([buffer], { type: "application/pdf" });
 }
 
 function drawFittedText(
@@ -279,7 +307,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 }
 
 export async function shareReceipt(blob: Blob, numero: string): Promise<"shared" | "downloaded"> {
-  const file = new File([blob], `${numero}.png`, { type: "image/png" });
+  const file = new File([blob], `${numero}.pdf`, { type: "application/pdf" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
@@ -296,8 +324,10 @@ export async function shareReceipt(blob: Blob, numero: string): Promise<"shared"
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${numero}.png`;
+  a.download = `${numero}.pdf`;
+  document.body.appendChild(a);
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
   return "downloaded";
 }
