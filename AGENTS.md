@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep receipt calculations and input validation in `src/lib/receipt-rules.ts`, canvas rendering in `src/lib/receipt.ts`, and payment-row conversion in `src/lib/payments.ts`; every screen must use these shared helpers so displayed, downloaded and stored totals stay consistent.
