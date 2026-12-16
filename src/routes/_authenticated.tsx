@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { loadSession, can } from "@/lib/session";
 import { AppBottomNav, AppSidebar } from "@/components/nota/AppSidebar";
+import { IdleLogout } from "@/components/nota/IdleLogout";
 import { navFor } from "@/lib/navigation";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -34,6 +35,7 @@ function Layout() {
         <Outlet />
       </main>
       <AppBottomNav items={items} canSignOut={!can.staff(session.roles)} />
+      <IdleLogout />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { ensureDevAccount } from "@/lib/dev-account.functions";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,9 +52,6 @@ function AuthPage() {
     setError(null);
     setState("sending");
     const mail = email.trim().toLowerCase();
-    if (mail === "ekoulepaulpatrice@gmail.com") {
-      await ensureDevAccount({ data: { email: mail } });
-    }
     if (mode === "password") {
       const { error } = await supabase.auth.signInWithPassword({ email: mail, password });
       setState("idle");
@@ -78,12 +74,13 @@ function AuthPage() {
             options: { shouldCreateUser: false, emailRedirectTo: window.location.origin },
           });
     if (error) {
+      // On ne révèle pas si un email possède un compte : même écran de confirmation.
+      if (/signups not allowed|not found|otp_disabled/i.test(error.message)) {
+        setState("sent");
+        return;
+      }
       setState("idle");
-      setError(
-        /signups not allowed|not found|otp_disabled/i.test(error.message)
-          ? "Cet email n'a pas d'accès. Demandez à l'équipe Nota de vous créer un compte."
-          : "Envoi impossible pour le moment. Réessayez dans une minute.",
-      );
+      setError("Envoi impossible pour le moment. Réessayez dans une minute.");
       return;
     }
     setState("sent");
@@ -165,8 +162,11 @@ function AuthPage() {
                 </div>
                 <p className="mt-4 font-semibold">Vérifiez votre boîte mail</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {mode === "reset" ? "Un lien pour choisir votre mot de passe a été envoyé à" : "Un lien de connexion a été envoyé à"} <b className="text-foreground">{email}</b>.
-                  Ouvrez-le sur cet appareil.
+                  Si un compte existe pour <b className="text-foreground">{email}</b>,{" "}
+                  {mode === "reset"
+                    ? "un lien pour choisir votre mot de passe vient d'être envoyé."
+                    : "un lien de connexion vient d'être envoyé."}{" "}
+                  Ouvrez-le sur cet appareil. Pensez à vérifier les spams.
                 </p>
                 <Button
                   variant="outline"
@@ -219,27 +219,56 @@ function AuthPage() {
                   disabled={state === "sending"}
                 >
                   {state === "sending" ? (
-                    mode === "password" ? "Connexion…" : "Envoi…"
+                    mode === "password" ? (
+                      "Connexion…"
+                    ) : (
+                      "Envoi…"
+                    )
                   ) : (
                     <>
-                      {mode === "password" ? "Se connecter" : mode === "reset" ? "Recevoir le lien" : "Recevoir mon lien"}
+                      {mode === "password"
+                        ? "Se connecter"
+                        : mode === "reset"
+                          ? "Recevoir le lien"
+                          : "Recevoir mon lien"}
                       <ArrowRight className="size-4" aria-hidden />
                     </>
                   )}
                 </Button>
                 <div className="flex flex-col gap-2 pt-1 text-sm">
                   {mode !== "reset" && (
-                    <button type="button" className="text-left font-medium text-brand-emerald hover:underline" onClick={() => { setMode("reset"); setError(null); }}>
+                    <button
+                      type="button"
+                      className="text-left font-medium text-brand-emerald hover:underline"
+                      onClick={() => {
+                        setMode("reset");
+                        setError(null);
+                      }}
+                    >
                       Première connexion ou mot de passe oublié ?
                     </button>
                   )}
                   {mode !== "link" && (
-                    <button type="button" className="text-left text-muted-foreground hover:underline" onClick={() => { setMode("link"); setError(null); }}>
+                    <button
+                      type="button"
+                      className="text-left text-muted-foreground hover:underline"
+                      onClick={() => {
+                        setMode("link");
+                        setError(null);
+                      }}
+                    >
                       Se connecter par lien email
                     </button>
                   )}
                   {mode !== "password" && (
-                    <button type="button" className="text-left text-muted-foreground hover:underline" onClick={() => { setMode("password"); setError(null); }}>
+                    <button
+                      type="button"
+                      className="text-left text-muted-foreground hover:underline"
+                      onClick={() => {
+                        setMode("password");
+                        setError(null);
+                      }}
+                    >
                       Se connecter avec un mot de passe
                     </button>
                   )}
