@@ -475,7 +475,12 @@ export type Database = {
       app_role: "boss" | "secretaire" | "moderateur" | "eleve" | "admin"
       membership_origin: "programme" | "livre"
       payment_kind: "enrollment" | "membership"
-      payment_mode: "mobile_money" | "especes" | "virement"
+      payment_mode:
+        | "mobile_money"
+        | "especes"
+        | "virement"
+        | "orange_money"
+        | "mtn_money"
       payment_status: "valide" | "annule"
       tarif_type: "normal" | "promo"
     }
@@ -608,7 +613,13 @@ export const Constants = {
       app_role: ["boss", "secretaire", "moderateur", "eleve", "admin"],
       membership_origin: ["programme", "livre"],
       payment_kind: ["enrollment", "membership"],
-      payment_mode: ["mobile_money", "especes", "virement"],
+      payment_mode: [
+        "mobile_money",
+        "especes",
+        "virement",
+        "orange_money",
+        "mtn_money",
+      ],
       payment_status: ["valide", "annule"],
       tarif_type: ["normal", "promo"],
     },

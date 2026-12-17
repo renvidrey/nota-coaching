@@ -50,10 +50,19 @@ export const membershipLabels: Record<MembershipStatus, string> = {
 };
 
 export const modeLabels: Record<string, string> = {
+  orange_money: "Orange Money",
+  mtn_money: "MTN Money",
   mobile_money: "Mobile Money",
   especes: "Espèces",
   virement: "Virement",
 };
+
+export const allowedPaymentModes = ["orange_money", "mtn_money"] as const;
+export type PaymentMode = (typeof allowedPaymentModes)[number];
+
+export function isAllowedPaymentMode(mode: string): mode is PaymentMode {
+  return allowedPaymentModes.some((allowed) => allowed === mode);
+}
 
 export const enrollmentLabels: Record<string, string> = {
   soldee: "Soldée",

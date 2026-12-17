@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addYearISO, formatDate, formatXAF, todayISO } from "@/lib/format";
+import { addYearISO, formatDate, formatXAF, todayISO, allowedPaymentModes, isAllowedPaymentMode, modeLabels, type PaymentMode } from "@/lib/format";
 import { compressImage } from "@/lib/image";
 import {
   formatPaymentError,
@@ -38,7 +38,6 @@ export interface PaymentModalProps {
   onSuccess?: (() => void) | undefined;
 }
 
-type PaymentMode = "mobile_money" | "especes" | "virement";
 type MembershipOrigin = "programme" | "livre";
 type ReceiptLineDraft = {
   id: string;
@@ -72,7 +71,7 @@ export function PaymentModal({
   const [remise, setRemise] = useState("0");
   const [tvaTaux, setTvaTaux] = useState("0");
   const [datePaiement, setDatePaiement] = useState<string>(todayISO());
-  const [mode, setMode] = useState<PaymentMode>("mobile_money");
+  const [mode, setMode] = useState<PaymentMode>("orange_money");
   const [reference, setReference] = useState<string>("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
@@ -174,7 +173,7 @@ export function PaymentModal({
       },
     ]);
     setDatePaiement(todayISO());
-    setMode("mobile_money");
+    setMode("orange_money");
     setReference("");
     setProofFile(null);
     setProofPreviewUrl(null);
@@ -799,14 +798,14 @@ export function PaymentModal({
 
             <div className="grid grid-cols-2 gap-3">
               <Field label="Mode">
-                <Select value={mode} onValueChange={(v) => setMode(v as PaymentMode)}>
+                <Select value={mode} onValueChange={(v) => { if (isAllowedPaymentMode(v)) setMode(v); }}>
                   <SelectTrigger className="h-12">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mobile_money">Mobile Money</SelectItem>
-                    <SelectItem value="especes">Espèces</SelectItem>
-                    <SelectItem value="virement">Virement</SelectItem>
+                    {allowedPaymentModes.map((paymentMode) => (
+                      <SelectItem key={paymentMode} value={paymentMode}>{modeLabels[paymentMode]}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </Field>

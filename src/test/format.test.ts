@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatXAF, membershipStatus, parseImportDate, addYearISO } from "@/lib/format";
+import { formatXAF, membershipStatus, parseImportDate, addYearISO, isAllowedPaymentMode } from "@/lib/format";
 
 describe("règles Nota", () => {
+  it("accepte uniquement Orange Money et MTN Money pour les nouveaux paiements", () => {
+    expect(isAllowedPaymentMode("orange_money")).toBe(true);
+    expect(isAllowedPaymentMode("mtn_money")).toBe(true);
+    expect(isAllowedPaymentMode("mobile_money")).toBe(false);
+    expect(isAllowedPaymentMode("especes")).toBe(false);
+    expect(isAllowedPaymentMode("virement")).toBe(false);
+  });
   it("formate les montants en XAF entiers", () => {
     expect(formatXAF(25000)).toBe("25 000 XAF");
   });
