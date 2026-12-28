@@ -7,7 +7,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Empty, PageHeader, Pill, StatCard } from "@/components/nota/ui";
 import { PaymentModal } from "@/components/nota/PaymentModal";
 import { ProofPreviewDialog } from "@/components/nota/ProofPreviewDialog";
-import { CancelPaymentDialog, type CancelPaymentTarget } from "@/components/nota/CancelPaymentDialog";
+import {
+  CancelPaymentDialog,
+  type CancelPaymentTarget,
+} from "@/components/nota/CancelPaymentDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -55,7 +58,9 @@ function PaymentsPage() {
           .select("*")
           .order("date_paiement", { ascending: false })
           .order("created_at", { ascending: false }),
-        supabase.from("enrollment_balances").select("enrollment_id, student_id, promo_id, reste"),
+        supabase
+          .from("enrollment_balances")
+          .select("enrollment_id, student_id, promo_id, reste, type_tarif, nom_promo_appliquee"),
         supabase.from("memberships").select("id, student_id, origine"),
         supabase.from("students").select("id, nom_complet"),
         supabase.from("promos").select("id, nom"),
@@ -92,7 +97,7 @@ function PaymentsPage() {
       const promoName = bal?.promo_id ? proMap.get(bal.promo_id) : undefined;
       const objet =
         p.kind === "enrollment"
-          ? promoName ?? "Inscription programme"
+          ? (promoName ?? "Inscription programme")
           : `Renouvellement (${mem?.origine === "livre" ? "Livre" : "Programme"})`;
 
       return {
@@ -101,6 +106,8 @@ function PaymentsPage() {
         studentName,
         objet,
         reste: p.kind === "enrollment" ? (bal?.reste ?? null) : null,
+        periodePromotionnelle: p.kind === "enrollment" && bal?.type_tarif === "promo",
+        nomPromo: p.kind === "enrollment" ? (bal?.nom_promo_appliquee ?? null) : null,
       };
     });
   }, [data]);
@@ -130,7 +137,9 @@ function PaymentsPage() {
   const validPayments = enriched.filter((p) => p.statut === "valide");
   const totalValide = validPayments.reduce((s, p) => s + p.montant, 0);
   const aVerifierCount = validPayments.filter((p) => !p.verifie).length;
-  const selectableVisibleIds = filtered.filter((p) => p.statut === "valide" && !p.verifie).map((p) => p.id);
+  const selectableVisibleIds = filtered
+    .filter((p) => p.statut === "valide" && !p.verifie)
+    .map((p) => p.id);
 
   async function toggleOne(id: string, nextValue: boolean) {
     const { error } = await supabase.from("payments").update({ verifie: nextValue }).eq("id", id);
@@ -146,7 +155,10 @@ function PaymentsPage() {
   async function verifyBatch() {
     if (selectedIds.length === 0) return;
     setBatchSaving(true);
-    const { error } = await supabase.from("payments").update({ verifie: true }).in("id", selectedIds);
+    const { error } = await supabase
+      .from("payments")
+      .update({ verifie: true })
+      .in("id", selectedIds);
     setBatchSaving(false);
     if (error) {
       toast.error(formatPaymentError(error.message));
@@ -158,12 +170,15 @@ function PaymentsPage() {
   }
 
   function toggleSelect(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
+    setSelectedIds((prev) =>
+      checked ? [...new Set([...prev, id])] : prev.filter((x) => x !== id),
+    );
   }
 
   function toggleSelectAllVisible() {
     const allSelected =
-      selectableVisibleIds.length > 0 && selectableVisibleIds.every((id) => selectedIds.includes(id));
+      selectableVisibleIds.length > 0 &&
+      selectableVisibleIds.every((id) => selectedIds.includes(id));
     if (allSelected) {
       setSelectedIds((prev) => prev.filter((id) => !selectableVisibleIds.includes(id)));
     } else {
@@ -192,14 +207,18 @@ function PaymentsPage() {
 
       <div className="mb-5 grid grid-cols-2 gap-3">
         <StatCard label="Total encaissé" value={formatXAF(totalValide)} tone="primary" />
-        <StatCard label="À vérifier" value={aVerifierCount} tone={aVerifierCount > 0 ? "warning" : "default"} />
+        <StatCard
+          label="À vérifier"
+          value={aVerifierCount}
+          tone={aVerifierCount > 0 ? "warning" : "default"}
+        />
       </div>
 
       <div className="relative mb-3">
         <Search className="absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           className="h-12 pl-11 text-base"
-          placeholder="Étudiant, n° reçu (NC-…), référence"
+          placeholder="Étudiant, n° reçu (NC-…)"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -211,8 +230,11 @@ function PaymentsPage() {
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${tab === t.key ? "bg-primary text-primary-foreground" : "border bg-card text-muted-foreground"
-              }`}
+            className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+              tab === t.key
+                ? "bg-primary text-primary-foreground"
+                : "border bg-card text-muted-foreground"
+            }`}
           >
             {t.label}
           </button>
@@ -230,7 +252,12 @@ function PaymentsPage() {
               ? "Tout désélectionner"
               : `Sélectionner tout (${selectableVisibleIds.length})`}
           </button>
-          <Button size="sm" className="h-9" disabled={selectedIds.length === 0 || batchSaving} onClick={verifyBatch}>
+          <Button
+            size="sm"
+            className="h-9"
+            disabled={selectedIds.length === 0 || batchSaving}
+            onClick={verifyBatch}
+          >
             <CheckCheck className="size-4" />
             {batchSaving ? "Validation…" : `Marquer vérifiés (${selectedIds.length})`}
           </Button>
@@ -275,7 +302,11 @@ function PaymentsPage() {
                       </div>
                       <div className="mt-1 truncate font-semibold">
                         {p.studentId ? (
-                          <Link to="/etudiants/$id" params={{ id: p.studentId }} className="hover:underline">
+                          <Link
+                            to="/etudiants/$id"
+                            params={{ id: p.studentId }}
+                            className="hover:underline"
+                          >
                             {p.studentName}
                           </Link>
                         ) : (
@@ -322,6 +353,8 @@ function PaymentsPage() {
                           objet: p.objet,
                           reste: p.reste,
                           annule: isCancelled,
+                          periodePromotionnelle: p.periodePromotionnelle,
+                          nomPromo: p.nomPromo,
                         }),
                       )
                     }
@@ -329,7 +362,12 @@ function PaymentsPage() {
                     <Share2 className="size-4" /> Reçu / WhatsApp
                   </Button>
                   {p.preuve_path && (
-                    <Button size="sm" variant="outline" className="h-10" onClick={() => setProofPath(p.preuve_path)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-10"
+                      onClick={() => setProofPath(p.preuve_path)}
+                    >
                       <FileImage className="size-4" /> Preuve
                     </Button>
                   )}

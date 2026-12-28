@@ -724,6 +724,12 @@ function StudentDetailPage() {
                                     objet,
                                     reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
                                     annule: isCancelled,
+                                    periodePromotionnelle:
+                                      p.kind === "enrollment" && enr?.type_tarif === "promo",
+                                    nomPromo:
+                                      p.kind === "enrollment"
+                                        ? (enr?.nom_promo_appliquee ?? null)
+                                        : null,
                                   }),
                                 )
                               }
@@ -882,6 +888,10 @@ function StudentDetailPage() {
                 onChange={(e) => setMemDateDebut(e.target.value)}
               />
             </Field>
+            <p className="rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              La création couvre 1 an. Chaque paiement d'abonnement est un renouvellement : il
+              ajoute 1 an à la date de fin.
+            </p>
             <Button type="submit" className="h-12 w-full" disabled={savingMem}>
               {savingMem ? "Création…" : "Créer l'abonnement"}
             </Button>

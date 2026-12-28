@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, CheckCircle2, Plus, Share2, Sparkles, Trash2 } from "lucide-react";
+import { Camera, CheckCircle2, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Field } from "@/components/nota/ui";
@@ -14,7 +14,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addYearISO, formatDate, formatXAF, todayISO, allowedPaymentModes, isAllowedPaymentMode, modeLabels, type PaymentMode } from "@/lib/format";
+import {
+  addYearISO,
+  formatDate,
+  formatXAF,
+  todayISO,
+  allowedPaymentModes,
+  isAllowedPaymentMode,
+  modeLabels,
+  type PaymentMode,
+} from "@/lib/format";
 import { compressImage } from "@/lib/image";
 import {
   formatPaymentError,
@@ -38,18 +47,6 @@ export interface PaymentModalProps {
   onSuccess?: (() => void) | undefined;
 }
 
-type MembershipOrigin = "programme" | "livre";
-type ReceiptLineDraft = {
-  id: string;
-  description: string;
-  quantity: string;
-  unitPrice: string;
-};
-
-function blankLine(): ReceiptLineDraft {
-  return { id: "line-1", description: "", quantity: "1", unitPrice: "" };
-}
-
 export function PaymentModal({
   open,
   onOpenChange,
@@ -65,14 +62,12 @@ export function PaymentModal({
   const [studentId, setStudentId] = useState<string>(defaultStudentId ?? "");
   const [enrollmentId, setEnrollmentId] = useState<string>(defaultEnrollmentId ?? "");
   const [membershipId, setMembershipId] = useState<string>(defaultMembershipId ?? "");
-  const [newMembershipOrigin, setNewMembershipOrigin] = useState<MembershipOrigin>("programme");
-  const [adresse, setAdresse] = useState("");
-  const [lignes, setLignes] = useState<ReceiptLineDraft[]>([blankLine()]);
+  const [montant, setMontant] = useState("");
   const [remise, setRemise] = useState("0");
-  const [tvaTaux, setTvaTaux] = useState("0");
+  const [pays, setPays] = useState("");
+  const [ville, setVille] = useState("");
   const [datePaiement, setDatePaiement] = useState<string>(todayISO());
   const [mode, setMode] = useState<PaymentMode>("orange_money");
-  const [reference, setReference] = useState<string>("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -159,22 +154,12 @@ export function PaymentModal({
     setStudentId(defaultStudentId ?? "");
     setEnrollmentId(defaultEnrollmentId ?? "");
     setMembershipId(defaultMembershipId ?? "");
-    setAdresse("");
+    setMontant(defaultKind === "membership" ? String(settings?.prix_renouvellement ?? "") : "");
     setRemise("0");
-    setTvaTaux("0");
-    setLignes([
-      {
-        ...blankLine(),
-        description: defaultKind === "membership" ? "RENOUVELLEMENT ABONNEMENT (1 AN)" : "",
-        unitPrice:
-          defaultKind === "membership" && settings?.prix_renouvellement
-            ? String(settings.prix_renouvellement)
-            : "",
-      },
-    ]);
+    setPays("");
+    setVille("");
     setDatePaiement(todayISO());
     setMode("orange_money");
-    setReference("");
     setProofFile(null);
     setProofPreviewUrl(null);
     setReceipt(null);
@@ -192,39 +177,19 @@ export function PaymentModal({
     const targetId = enrollmentId || enrollments[0]?.enrollment_id || "";
     if (targetId && targetId !== enrollmentId) setEnrollmentId(targetId);
     const chosen = enrollments.find((e) => e.enrollment_id === targetId);
-    const firstLine = lignes[0];
-    if (
-      chosen &&
-      lignes.length === 1 &&
-      firstLine &&
-      !firstLine.unitPrice &&
-      (chosen.reste ?? 0) > 0
-    ) {
-      setLignes([
-        {
-          ...firstLine,
-          description: chosen.promoNom.toUpperCase(),
-          unitPrice: String(chosen.reste),
-        },
-      ]);
+    if (chosen && !montant && (chosen.reste ?? 0) > 0) {
+      setMontant(String(chosen.reste));
     }
-  }, [open, kind, enrollments, enrollmentId, lignes]);
+  }, [open, kind, enrollments, enrollmentId, montant]);
 
   useEffect(() => {
     if (!open || kind !== "membership") return;
     const targetId = membershipId || memberships[0]?.id || "";
     if (targetId && targetId !== membershipId) setMembershipId(targetId);
-    const firstLine = lignes[0];
-    if (lignes.length === 1 && firstLine && !firstLine.unitPrice && settings?.prix_renouvellement) {
-      setLignes([
-        {
-          ...firstLine,
-          description: "RENOUVELLEMENT ABONNEMENT (1 AN)",
-          unitPrice: String(settings.prix_renouvellement),
-        },
-      ]);
+    if (!montant && settings?.prix_renouvellement) {
+      setMontant(String(settings.prix_renouvellement));
     }
-  }, [open, kind, memberships, membershipId, lignes, settings?.prix_renouvellement]);
+  }, [open, kind, memberships, membershipId, montant, settings?.prix_renouvellement]);
 
   useEffect(() => {
     return () => {
@@ -248,32 +213,20 @@ export function PaymentModal({
     setProofPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
 
-  const parsedLines: ReceiptLine[] = lignes.map((line) => ({
-    description: line.description.trim(),
-    quantity: Number(line.quantity),
-    unitPrice: Number(line.unitPrice),
-  }));
-  const parsedDiscount = Number(remise || 0);
-  const parsedVatRate = Number(tvaTaux);
-  const totals = calculateReceiptTotals(parsedLines, parsedDiscount, parsedVatRate);
-
-  function updateLine(id: string, patch: Partial<Omit<ReceiptLineDraft, "id">>) {
-    setLignes((current) =>
-      current.map((line) => (line.id === id ? { ...line, ...patch } : line)),
-    );
-  }
-
-  function addLine() {
-    if (lignes.length >= 8) return;
-    setLignes((current) => [
-      ...current,
-      { id: crypto.randomUUID(), description: "", quantity: "1", unitPrice: "" },
-    ]);
-  }
-
-  function removeLine(id: string) {
-    setLignes((current) => (current.length === 1 ? current : current.filter((line) => line.id !== id)));
-  }
+  const montantValue = Number(montant.replace(/\s/g, ""));
+  const parsedDiscount = kind === "enrollment" ? Number(remise || 0) : 0;
+  const lineDescription =
+    kind === "enrollment"
+      ? (selectedEnrollment?.promoNom ?? "INSCRIPTION PROGRAMME").toUpperCase()
+      : "RENOUVELLEMENT ABONNEMENT (1 AN)";
+  const parsedLines: ReceiptLine[] = [
+    {
+      description: lineDescription,
+      quantity: 1,
+      unitPrice: Number.isFinite(montantValue) && montantValue > 0 ? montantValue : 0,
+    },
+  ];
+  const totals = calculateReceiptTotals(parsedLines, parsedDiscount, 0);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -281,58 +234,47 @@ export function PaymentModal({
       toast.error("Choisissez un étudiant.");
       return;
     }
-    if (lignes.some((line) => !line.unitPrice.trim() || !line.quantity.trim())) {
-      toast.error("Renseignez la quantité et le prix unitaire de chaque prestation.");
+    if (!montant.trim() || !Number.isInteger(montantValue) || montantValue <= 0) {
+      toast.error("Saisissez un montant entier supérieur à 0 XAF.");
       return;
     }
-    const receiptError = validateReceiptInput(parsedLines, parsedDiscount, parsedVatRate);
+    if (kind === "enrollment" && !enrollmentId) {
+      toast.error("Choisissez une inscription.");
+      return;
+    }
+    if (kind === "enrollment" && !pays.trim()) {
+      toast.error("Indiquez le pays de l'étudiant (adresse sur le reçu).");
+      return;
+    }
+    if (!proofFile) {
+      toast.error("Ajoutez la capture d'écran du paiement : la photo de preuve est obligatoire.");
+      return;
+    }
+    const receiptError = validateReceiptInput(parsedLines, parsedDiscount, 0);
     if (receiptError) {
       toast.error(receiptError);
       return;
     }
     const parsedMontant = totals.total;
-    if (kind === "enrollment" && !enrollmentId) {
-      toast.error("Choisissez une inscription.");
-      return;
-    }
+    const adresseFacturation =
+      kind === "enrollment" ? [pays.trim(), ville.trim()].filter(Boolean).join(", ") || null : null;
 
-    const cleanRef = reference.trim();
     setSaving(true);
     try {
-      if (cleanRef) {
-        const { data: existingRef, error: refCheckErr } = await supabase
-          .from("payments")
-          .select("id, numero_recu")
-          .eq("statut", "valide")
-          .ilike("reference_transaction", cleanRef)
-          .maybeSingle();
-        if (refCheckErr) throw refCheckErr;
-        if (existingRef) {
-          toast.error(
-            `Référence déjà utilisée (reçu ${existingRef.numero_recu ?? "existant"}). Veuillez vérifier.`,
-          );
-          setSaving(false);
-          return;
-        }
-      }
-
       const targetMembershipId = membershipId;
       if (kind === "membership" && !targetMembershipId) {
-        toast.error("Créez d'abord l'abonnement initial de cet étudiant.");
+        toast.error("Créez d'abord l'abonnement initial de cet étudiant depuis sa fiche.");
         setSaving(false);
         return;
       }
 
-      let preuvePath: string | null = null;
-      if (proofFile) {
-        const compressed = await compressImage(proofFile);
-        const fileName = `${studentId}/${crypto.randomUUID()}.jpg`;
-        const { error: uploadErr } = await supabase.storage
-          .from("preuves")
-          .upload(fileName, compressed, { contentType: "image/jpeg", upsert: false });
-        if (uploadErr) throw uploadErr;
-        preuvePath = fileName;
-      }
+      const compressed = await compressImage(proofFile);
+      const fileName = `${studentId}/${crypto.randomUUID()}.jpg`;
+      const { error: uploadErr } = await supabase.storage
+        .from("preuves")
+        .upload(fileName, compressed, { contentType: "image/jpeg", upsert: false });
+      if (uploadErr) throw uploadErr;
+      const preuvePath = fileName;
 
       const { data: inserted, error: insertErr } = await supabase
         .from("payments")
@@ -341,17 +283,16 @@ export function PaymentModal({
           enrollment_id: kind === "enrollment" ? enrollmentId : null,
           membership_id: kind === "membership" ? targetMembershipId : null,
           montant: parsedMontant,
-          adresse_facturation: adresse.trim() || null,
+          adresse_facturation: adresseFacturation,
           lignes_recu: parsedLines.map((line) => ({
             description: line.description,
             quantity: line.quantity,
             unit_price: line.unitPrice,
           })),
           remise: parsedDiscount,
-          tva_taux: parsedVatRate,
+          tva_taux: 0,
           date_paiement: datePaiement,
           mode,
-          reference_transaction: cleanRef || null,
           preuve_path: preuvePath,
         })
         .select("*")
@@ -389,6 +330,8 @@ export function PaymentModal({
             ? (selectedEnrollment?.promoNom ?? "Inscription programme")
             : "Renouvellement abonnement (1 an)",
         reste,
+        periodePromotionnelle: kind === "enrollment" && selectedEnrollment?.type_tarif === "promo",
+        nomPromo: kind === "enrollment" ? (selectedEnrollment?.nom_promo_appliquee ?? null) : null,
       });
 
       setReceipt({ data: receiptData, newDateFin });
@@ -473,7 +416,8 @@ export function PaymentModal({
                 }`}
                 onClick={() => {
                   setKind("enrollment");
-                  setLignes([blankLine()]);
+                  setMontant("");
+                  setRemise("0");
                 }}
               >
                 Inscription promo
@@ -487,15 +431,10 @@ export function PaymentModal({
                 }`}
                 onClick={() => {
                   setKind("membership");
-                  setLignes([
-                    {
-                      ...blankLine(),
-                      description: "RENOUVELLEMENT ABONNEMENT (1 AN)",
-                      unitPrice: settings?.prix_renouvellement
-                        ? String(settings.prix_renouvellement)
-                        : "",
-                    },
-                  ]);
+                  setMontant(
+                    settings?.prix_renouvellement ? String(settings.prix_renouvellement) : "",
+                  );
+                  setRemise("0");
                 }}
               >
                 Abonnement (1 an)
@@ -539,13 +478,7 @@ export function PaymentModal({
                       setEnrollmentId(v);
                       const target = enrollments.find((item) => item.enrollment_id === v);
                       if (target && (target.reste ?? 0) > 0) {
-                        setLignes([
-                          {
-                            ...blankLine(),
-                            description: target.promoNom.toUpperCase(),
-                            unitPrice: String(target.reste),
-                          },
-                        ]);
+                        setMontant(String(target.reste));
                       }
                     }}
                   >
@@ -569,7 +502,13 @@ export function PaymentModal({
                   <p className="text-xs text-muted-foreground">
                     Prix convenu : {formatXAF(selectedEnrollment.prix_convenu)} · Payé :{" "}
                     {formatXAF(selectedEnrollment.total_paye)} · Reste :{" "}
-                    <b className="text-foreground">{formatXAF(selectedEnrollment.reste)}</b>
+                    <b className="text-foreground">{formatXAF(selectedEnrollment.reste)}</b> ·
+                    Période promotionnelle :{" "}
+                    <b className="text-foreground">
+                      {selectedEnrollment.type_tarif === "promo"
+                        ? `Oui${selectedEnrollment.nom_promo_appliquee ? ` (${selectedEnrollment.nom_promo_appliquee})` : ""}`
+                        : "Non"}
+                    </b>
                   </p>
                 )}
               </Field>
@@ -593,190 +532,110 @@ export function PaymentModal({
                       </SelectContent>
                     </Select>
                     {selectedMembership && (
-                      <p className="flex items-center gap-1 text-xs text-primary">
-                        <Sparkles className="size-3.5" />
-                        Ce paiement prolongera automatiquement jusqu'au{" "}
-                        <b>{formatDate(addYearISO(selectedMembership.date_fin))}</b>.
-                      </p>
+                      <>
+                        <p className="flex items-center gap-1 text-xs text-primary">
+                          <Sparkles className="size-3.5" />
+                          Ce paiement prolongera automatiquement jusqu'au{" "}
+                          <b>{formatDate(addYearISO(selectedMembership.date_fin))}</b>.
+                        </p>
+                        {selectedMembership.date_fin < todayISO() && (
+                          <p className="rounded-xl bg-brand-orange-soft px-3 py-2 text-xs text-warning-foreground">
+                            Abonnement expiré : le renouvellement ajoute 1 an à l'ancienne date de
+                            fin, pas à la date du paiement. Vérifiez la nouvelle date avant de
+                            valider.
+                          </p>
+                        )}
+                      </>
                     )}
                   </>
                 ) : (
-                  <div className="space-y-3 rounded-xl border bg-muted/40 p-3">
+                  <div className="rounded-xl border bg-muted/40 p-3">
                     <p className="text-xs text-muted-foreground">
-                      Cet étudiant n'a pas encore d'abonnement. Créez d'abord son abonnement initial
-                      (1 an à partir de la date choisie) avant d'enregistrer un renouvellement.
+                      Cet étudiant n'a pas encore d'abonnement annuel. Créez d'abord l'abonnement
+                      initial (1 an) depuis sa fiche (bouton « Abonnement »), puis revenez
+                      enregistrer un renouvellement.
                     </p>
-                    <div className="flex gap-2">
-                      <Select
-                        value={newMembershipOrigin}
-                        onValueChange={(v) => setNewMembershipOrigin(v as MembershipOrigin)}
-                      >
-                        <SelectTrigger className="h-10 flex-1 bg-background">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="programme">Origine : Programme</SelectItem>
-                          <SelectItem value="livre">Origine : Livre</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="h-10 shrink-0"
-                        disabled={saving}
-                        onClick={async () => {
-                          setSaving(true);
-                          const { data: createdMem, error: memErr } = await supabase
-                            .from("memberships")
-                            .insert({
-                              student_id: studentId,
-                              origine: newMembershipOrigin,
-                              date_debut: datePaiement,
-                            })
-                            .select("*")
-                            .single();
-                          setSaving(false);
-                          if (memErr) {
-                            toast.error(memErr.message);
-                            return;
-                          }
-                          toast.success(
-                            `Abonnement initial créé (fin ${formatDate(createdMem.date_fin)})`,
-                          );
-                          setMembershipId(createdMem.id);
-                          qc.invalidateQueries({
-                            queryKey: ["student_memberships_modal", studentId],
-                          });
-                          qc.invalidateQueries({ queryKey: ["student_detail"] });
-                          qc.invalidateQueries({ queryKey: ["memberships"] });
-                        }}
-                      >
-                        Créer (1 an)
-                      </Button>
-                    </div>
                   </div>
                 )}
               </Field>
             )}
 
-            <Field label="Adresse de facturation" hint="Facultative, elle sera imprimée sur le reçu">
-              <Input
-                className="h-12"
-                value={adresse}
-                onChange={(e) => setAdresse(e.target.value)}
-                placeholder="Quartier, ville"
-                maxLength={120}
-              />
-            </Field>
-
-            <section className="space-y-3 rounded-2xl border bg-muted/20 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold">Prestations du reçu</h3>
-                  <p className="text-xs text-muted-foreground">Le total est calculé automatiquement.</p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-9 shrink-0"
-                  onClick={addLine}
-                  disabled={lignes.length >= 8}
-                >
-                  <Plus className="size-4" /> Ajouter une ligne
-                </Button>
+            {kind === "enrollment" && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Pays" hint="Imprimé sur le reçu">
+                  <Input
+                    required
+                    className="h-12"
+                    value={pays}
+                    onChange={(e) => setPays(e.target.value)}
+                    placeholder="Cameroun"
+                    maxLength={60}
+                  />
+                </Field>
+                <Field label="Ville" hint="Facultative">
+                  <Input
+                    className="h-12"
+                    value={ville}
+                    onChange={(e) => setVille(e.target.value)}
+                    placeholder="Douala"
+                    maxLength={60}
+                  />
+                </Field>
               </div>
+            )}
 
-              {lignes.map((line, index) => (
-                <div key={line.id} className="space-y-3 rounded-xl border bg-card p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      Ligne {index + 1}
-                    </span>
-                    {lignes.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={`Supprimer la ligne ${index + 1}`}
-                        onClick={() => removeLine(line.id)}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                  <Field label="Description">
-                    <Input
-                      required
-                      className="h-11"
-                      value={line.description}
-                      onChange={(e) => updateLine(line.id, { description: e.target.value })}
-                      placeholder="Ex. 90 DAYS TRAINING"
-                      maxLength={80}
-                    />
-                  </Field>
-                  <div className="grid grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] gap-3">
-                    <Field label="Quantité">
-                      <Input
-                        required
-                        type="number"
-                        min={1}
-                        step={1}
-                        inputMode="numeric"
-                        className="h-11"
-                        value={line.quantity}
-                        onChange={(e) => updateLine(line.id, { quantity: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="Prix unitaire (XAF)">
-                      <Input
-                        required
-                        type="number"
-                        min={0}
-                        step={1}
-                        inputMode="numeric"
-                        className="h-11"
-                        value={line.unitPrice}
-                        onChange={(e) => updateLine(line.id, { unitPrice: e.target.value })}
-                        placeholder="90000"
-                      />
-                    </Field>
-                  </div>
+            {kind === "enrollment" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Montant (XAF)" hint="Avant remise éventuelle">
+                  <Input
+                    required
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    className="h-12 text-base"
+                    value={montant}
+                    onChange={(e) => setMontant(e.target.value)}
+                    placeholder="25000"
+                  />
+                </Field>
+                <Field label="Remise (XAF)" hint="Facultative">
+                  <Input
+                    required
+                    type="number"
+                    min={0}
+                    step={1}
+                    inputMode="numeric"
+                    className="h-12"
+                    value={remise}
+                    onChange={(e) => setRemise(e.target.value)}
+                  />
+                </Field>
+              </div>
+            ) : (
+              <div className="rounded-xl border bg-muted/40 px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium">Renouvellement annuel</span>
+                  <span className="text-base font-bold">
+                    {Number.isFinite(totals.total) ? formatXAF(totals.total) : "—"}
+                  </span>
                 </div>
-              ))}
-            </section>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Remise (XAF)">
-                <Input
-                  required
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  className="h-12"
-                  value={remise}
-                  onChange={(e) => setRemise(e.target.value)}
-                />
-              </Field>
-              <Field label="TVA">
-                <Select value={tvaTaux} onValueChange={setTvaTaux}>
-                  <SelectTrigger className="h-12">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">Non appliquée</SelectItem>
-                    <SelectItem value="19.25">19,25 %</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Montant fixé par le tarif de renouvellement.
+                </p>
+              </div>
+            )}
 
             <div className="rounded-2xl bg-primary p-4 text-primary-foreground">
               <div className="flex items-center justify-between gap-3 text-xs text-primary-foreground/75">
-                <span>Sous-total {Number.isFinite(totals.subtotal) ? formatXAF(totals.subtotal) : "—"}</span>
-                <span>TVA {Number.isFinite(totals.vatAmount) ? formatXAF(totals.vatAmount) : "—"}</span>
+                <span>
+                  Montant {Number.isFinite(totals.subtotal) ? formatXAF(totals.subtotal) : "—"}
+                </span>
+                {parsedDiscount > 0 && (
+                  <span>
+                    Remise {Number.isFinite(totals.discount) ? formatXAF(totals.discount) : "—"}
+                  </span>
+                )}
               </div>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <span className="text-sm font-semibold">Total à encaisser</span>
@@ -786,42 +645,40 @@ export function PaymentModal({
               </div>
             </div>
 
-            <Field label="Date du paiement">
-              <Input
-                required
-                type="date"
-                className="h-12"
-                value={datePaiement}
-                onChange={(e) => setDatePaiement(e.target.value)}
-              />
-            </Field>
-
             <div className="grid grid-cols-2 gap-3">
+              <Field label="Date du paiement">
+                <Input
+                  required
+                  type="date"
+                  className="h-12"
+                  value={datePaiement}
+                  onChange={(e) => setDatePaiement(e.target.value)}
+                />
+              </Field>
               <Field label="Mode">
-                <Select value={mode} onValueChange={(v) => { if (isAllowedPaymentMode(v)) setMode(v); }}>
+                <Select
+                  value={mode}
+                  onValueChange={(v) => {
+                    if (isAllowedPaymentMode(v)) setMode(v);
+                  }}
+                >
                   <SelectTrigger className="h-12">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {allowedPaymentModes.map((paymentMode) => (
-                      <SelectItem key={paymentMode} value={paymentMode}>{modeLabels[paymentMode]}</SelectItem>
+                      <SelectItem key={paymentMode} value={paymentMode}>
+                        {modeLabels[paymentMode]}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Référence" hint="Unique parmi les paiements valides">
-                <Input
-                  className="h-12"
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  placeholder="OM-123456"
-                />
-              </Field>
             </div>
 
             <Field
-              label="Photo de preuve (optionnel)"
-              hint="Compressée automatiquement avant envoi privé"
+              label="Photo de preuve (obligatoire)"
+              hint="Capture du paiement Orange Money / MTN. Compressée automatiquement avant envoi privé."
             >
               <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 px-4 text-sm font-medium hover:bg-muted/60">
                 <Camera className="size-4 text-primary" />

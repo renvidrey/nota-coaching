@@ -7,7 +7,14 @@ type PaymentRow = Database["public"]["Tables"]["payments"]["Row"];
 
 export function receiptDataFromPayment(
   payment: PaymentRow,
-  details: { nom: string; objet: string; reste: number | null; annule?: boolean },
+  details: {
+    nom: string;
+    objet: string;
+    reste: number | null;
+    annule?: boolean;
+    periodePromotionnelle?: boolean;
+    nomPromo?: string | null;
+  },
 ): ReceiptData {
   return {
     numero: payment.numero_recu ?? "NC-RECU",
@@ -21,6 +28,8 @@ export function receiptDataFromPayment(
     reference: payment.reference_transaction,
     remise: payment.remise,
     tvaTaux: Number(payment.tva_taux),
+    periodePromotionnelle: details.periodePromotionnelle ?? false,
+    nomPromo: details.nomPromo ?? null,
     ...(details.annule === undefined ? {} : { annule: details.annule }),
   };
 }

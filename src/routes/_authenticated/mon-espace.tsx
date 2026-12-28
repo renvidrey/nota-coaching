@@ -246,6 +246,10 @@ function StudentSpacePage() {
                           objet,
                           reste: p.kind === "enrollment" ? (enr?.reste ?? null) : null,
                           annule: isCancelled,
+                          periodePromotionnelle:
+                            p.kind === "enrollment" && enr?.type_tarif === "promo",
+                          nomPromo:
+                            p.kind === "enrollment" ? (enr?.nom_promo_appliquee ?? null) : null,
                         }),
                       )
                     }

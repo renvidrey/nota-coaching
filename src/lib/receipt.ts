@@ -14,6 +14,9 @@ export interface ReceiptData {
   reference: string | null;
   remise: number;
   tvaTaux: number;
+  /** Inscription obtenue au tarif promotionnel (colonne PROMO PERIOD du reçu). */
+  periodePromotionnelle?: boolean;
+  nomPromo?: string | null;
   annule?: boolean;
 }
 
@@ -35,8 +38,8 @@ function receiptAmount(value: number): string {
   return `XAF ${formatXAF(value).replace(/ XAF$/, "")}`;
 }
 
-/** Dessine le reçu officiel sur un canvas A4 et renvoie un PDF d'une page. */
-export async function renderReceipt(r: ReceiptData): Promise<Blob> {
+/** Dessine le reçu officiel sur un canvas A4 et renvoie l'image JPEG de la page. */
+export async function renderReceiptImage(r: ReceiptData): Promise<Blob> {
   const W = 1080;
   const H = 1528;
   const c = document.createElement("canvas");
@@ -78,11 +81,13 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
 
   g.font = `700 19px ${C.font}`;
   g.fillText("BILLED TO:", 64, 315);
-  g.fillText("ADDRESS:", 64, 355);
+  if (r.adresse?.trim()) {
+    g.fillText("ADDRESS:", 64, 355);
+    g.font = `500 19px ${C.font}`;
+    drawFittedText(g, r.adresse.trim(), 230, 355, 450, 19, 15, "left");
+  }
   g.font = `700 20px ${C.font}`;
   drawFittedText(g, r.nom.toUpperCase(), 354, 318, 600, 20, 15, "center");
-  g.font = `500 19px ${C.font}`;
-  drawFittedText(g, r.adresse?.trim() || "—", 230, 355, 450, 19, 15, "left");
 
   const tableX = 60;
   const tableY = 440;
@@ -92,7 +97,7 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
   const rowH = 54;
   const rowCount = Math.max(5, r.lignes.length);
   const tableH = headerH + rowCount * rowH;
-  const headers = ["DESCRIPTION", "QTY.", "UNIT PRICE", "TOTAL"] as const;
+  const headers = ["PROMO PERIOD", "QTY.", "UNIT PRICE", "TOTAL"] as const;
   const headerColors = [C.white, C.headerBlue, C.orange, C.emerald] as const;
 
   let x = tableX;
@@ -126,10 +131,16 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
     g.stroke();
   }
 
+  const promoLabel = r.periodePromotionnelle
+    ? r.nomPromo?.trim()
+      ? `YES · ${r.nomPromo.trim().toUpperCase()}`
+      : "YES"
+    : "NO";
+
   r.lignes.forEach((line, index) => {
     const centerY = tableY + headerH + index * rowH + 35;
     const values = [
-      line.description.toUpperCase(),
+      promoLabel,
       String(line.quantity),
       receiptAmount(line.unitPrice),
       receiptAmount(line.quantity * line.unitPrice),
@@ -150,53 +161,64 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
   g.fillText("PAYMENT METHOD:", 64, detailsY);
   g.font = `500 18px ${C.font}`;
   g.fillText(modeLabels[r.mode] ?? r.mode, 296, detailsY);
+
+  let notesY = detailsY + 55;
+  if (r.reference?.trim()) {
+    g.font = `700 18px ${C.font}`;
+    g.fillText("TRANSACTION ID:", 64, detailsY + 36);
+    g.font = `500 18px ${C.font}`;
+    g.fillText(r.reference.trim(), 296, detailsY + 36);
+    notesY = detailsY + 91;
+  }
   g.font = `700 18px ${C.font}`;
-  g.fillText("TRANSACTION ID:", 64, detailsY + 36);
-  g.font = `500 18px ${C.font}`;
-  g.fillText(r.reference?.trim() || "—", 296, detailsY + 36);
-  g.font = `700 18px ${C.font}`;
-  g.fillText("NOTES: PAYMENT IS", 64, detailsY + 91);
-  g.fillText("NON-REFUNDABLE", 64, detailsY + 117);
+  g.fillText("NOTES: PAYMENT IS", 64, notesY);
+  g.fillText("NON-REFUNDABLE", 64, notesY + 26);
 
   const totalX = 706;
   const totalW = 310;
   g.font = `500 18px ${C.font}`;
-  g.fillText("SUB-TOTAL:", totalX, detailsY + 3);
-  g.textAlign = "right";
-  g.fillText(receiptAmount(totals.subtotal), totalX + totalW, detailsY + 3);
-  totalRule(g, totalX, detailsY - 17, totalW);
+  let rowY = detailsY + 3;
+  let lastRowY = rowY;
   g.textAlign = "left";
-  g.fillText("DISCOUNT:", totalX, detailsY + 40);
+  g.fillText("SUB-TOTAL:", totalX, rowY);
   g.textAlign = "right";
-  g.fillText(
-    totals.discount > 0 ? receiptAmount(totals.discount) : "—",
-    totalX + totalW,
-    detailsY + 40,
-  );
-  totalRule(g, totalX, detailsY + 20, totalW);
-  g.textAlign = "left";
-  g.fillText(`VAT (${formatRate(totals.vatRate)}%):`, totalX, detailsY + 77);
-  g.textAlign = "right";
-  g.fillText(
-    totals.vatAmount > 0 ? receiptAmount(totals.vatAmount) : "—",
-    totalX + totalW,
-    detailsY + 77,
-  );
-  totalRule(g, totalX, detailsY + 57, totalW);
+  g.fillText(receiptAmount(totals.subtotal), totalX + totalW, rowY);
+  totalRule(g, totalX, rowY - 17, totalW);
+
+  if (totals.discount > 0) {
+    rowY += 37;
+    lastRowY = rowY;
+    g.textAlign = "left";
+    g.fillText("DISCOUNT:", totalX, rowY);
+    g.textAlign = "right";
+    g.fillText(receiptAmount(totals.discount), totalX + totalW, rowY);
+    totalRule(g, totalX, rowY - 17, totalW);
+  }
+  if (totals.vatRate > 0) {
+    rowY += 37;
+    lastRowY = rowY;
+    g.textAlign = "left";
+    g.fillText(`VAT (${formatRate(totals.vatRate)}%):`, totalX, rowY);
+    g.textAlign = "right";
+    g.fillText(receiptAmount(totals.vatAmount), totalX + totalW, rowY);
+    totalRule(g, totalX, rowY - 17, totalW);
+  }
+
+  const totalY = lastRowY + 43;
   g.textAlign = "left";
   g.font = `500 29px ${C.font}`;
-  g.fillText("TOTAL:", totalX, detailsY + 120);
+  g.fillText("TOTAL:", totalX, totalY);
   g.textAlign = "right";
-  g.fillText(receiptAmount(totals.total), totalX + totalW, detailsY + 120);
-  totalRule(g, totalX, detailsY + 96, totalW);
+  g.fillText(receiptAmount(totals.total), totalX + totalW, totalY);
+  totalRule(g, totalX, totalY - 24, totalW);
 
   if (r.reste !== null) {
     g.textAlign = "left";
     g.fillStyle = r.reste > 0 ? C.orange : C.emerald;
     g.font = `700 17px ${C.font}`;
-    g.fillText("BALANCE DUE:", totalX, detailsY + 163);
+    g.fillText("BALANCE DUE:", totalX, totalY + 43);
     g.textAlign = "right";
-    g.fillText(receiptAmount(r.reste), totalX + totalW, detailsY + 163);
+    g.fillText(receiptAmount(r.reste), totalX + totalW, totalY + 43);
   }
 
   g.textAlign = "center";
@@ -236,7 +258,7 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
     g.restore();
   }
 
-  const imageBlob = await new Promise<Blob>((resolve, reject) => {
+  return await new Promise<Blob>((resolve, reject) => {
     c.toBlob(
       (blob) => {
         if (blob) resolve(blob);
@@ -246,6 +268,11 @@ export async function renderReceipt(r: ReceiptData): Promise<Blob> {
       0.95,
     );
   });
+}
+
+/** Empaquette l'image du reçu dans un PDF A4 d'une page. */
+export async function renderReceipt(r: ReceiptData): Promise<Blob> {
+  const imageBlob = await renderReceiptImage(r);
 
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
